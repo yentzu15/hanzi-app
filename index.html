@@ -5,116 +5,99 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>漢字學習小幫手</title>
     <style>
-        /* CSS：極簡風格，專注於文字本身，減少視覺干擾 */
-        body {
-            font-family: '微軟正黑體', sans-serif;
-            background-color: #FAFAFA; /* 極淡的灰色背景，比純白更柔和 */
-            text-align: center;
-            color: #333;
-            padding: 20px;
-        }
-        
-        /* 學習字卡區塊 */
-        .flashcard {
-            background-color: white;
-            border: 3px solid #E0E0E0; /* 簡單的邊框 */
-            border-radius: 15px;
-            padding: 40px;
-            max-width: 400px;
-            margin: 20px auto;
-            min-height: 300px;
-        }
-
-        /* 漢字、注音與造詞的字體設定 */
-        .character {
-            font-size: 150px; /* 特大字體 */
-            margin: 0;
-            font-weight: bold;
-            color: #222;
-        }
-        .pinyin {
-            font-size: 40px;
-            color: #555;
-            margin: 10px 0;
-        }
-        .word {
-            font-size: 45px;
-            color: #0066CC; /* 用單一且溫和的藍色凸顯重點 */
-            font-weight: bold;
-            margin-top: 20px;
-        }
-
-        /* 操作按鈕區塊 */
-        .controls {
-            margin-top: 40px;
-        }
-        .instruction {
-            font-size: 24px;
-            color: #666;
-            margin-bottom: 20px;
-        }
-        button {
-            font-size: 35px;
-            padding: 10px 25px;
-            margin: 10px;
-            cursor: pointer;
-            background-color: white;
-            color: #333;
-            border: 2px solid #CCC;
-            border-radius: 10px;
-            transition: 0.2s;
-        }
-        
-        /* 當滑鼠移過去或點擊時的簡單回饋 */
-        button:hover, button:active {
-            border-color: #0066CC;
-            color: #0066CC;
-            background-color: #F0F8FF;
-        }
+        body { font-family: '微軟正黑體', sans-serif; background-color: #FAFAFA; text-align: center; color: #333; padding: 20px; }
+        .selector-area { margin-bottom: 20px; }
+        select { font-size: 20px; padding: 10px; border-radius: 8px; border: 2px solid #CCC; }
+        .flashcard { background-color: white; border: 3px solid #E0E0E0; border-radius: 15px; padding: 40px; max-width: 400px; margin: 0 auto; min-height: 300px; position: relative; }
+        .sound-btn { position: absolute; top: 20px; right: 20px; font-size: 30px; background: none; border: none; cursor: pointer; }
+        .character { font-size: 150px; margin: 0; font-weight: bold; color: #222; }
+        .pinyin { font-size: 40px; color: #555; margin: 10px 0; }
+        .word { font-size: 45px; color: #0066CC; font-weight: bold; margin-top: 20px; }
+        .controls { margin-top: 40px; }
+        .instruction { font-size: 24px; color: #666; margin-bottom: 20px; }
+        .btn-container { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; }
+        .action-btn { font-size: 30px; padding: 15px 25px; cursor: pointer; background-color: white; border: 2px solid #CCC; border-radius: 10px; }
+        .action-btn:hover { border-color: #0066CC; color: #0066CC; background-color: #F0F8FF; }
     </style>
+    
+    <script src="data.js"></script>
 </head>
 <body>
 
+    <div class="selector-area">
+        <select id="lesson-select" onchange="loadLesson()"></select>
+    </div>
+
     <div class="flashcard">
-        <p class="character" id="main-char">青</p>
-        <p class="pinyin" id="char-pinyin">ㄑㄧㄥ</p>
-        <p class="word" id="char-word">青年</p>
+        <button class="sound-btn" onclick="speakText()">🔊</button>
+        <p class="character" id="main-char"></p>
+        <p class="pinyin" id="char-pinyin"></p>
+        <p class="word" id="char-word"></p>
     </div>
 
     <div class="controls">
-        <p class="instruction">點擊部首，看看會變成什麼字：</p>
-        <button onclick="combineChar('氵')">氵</button>
-        <button onclick="combineChar('日')">日</button>
-        <button onclick="combineChar('目')">目</button>
-        <button onclick="combineChar('心')">忄</button>
+        <p class="instruction" id="instruction-text"></p>
+        <div class="btn-container" id="button-container"></div>
     </div>
 
     <script>
-        // JavaScript：互動邏輯
-        
-        // 1. 更新字典：現在只包含「組合字」、「注音」和「一個造詞」
-        const dictionary = {
-            '氵': { result: '清', pinyin: 'ㄑㄧㄥ', word: '清潔' },
-            '日': { result: '晴', pinyin: 'ㄑㄧㄥˊ', word: '晴天' },
-            '目': { result: '睛', pinyin: 'ㄐㄧㄥ', word: '眼睛' },
-            '心': { result: '情', pinyin: 'ㄑㄧㄥˊ', word: '心情' }
-        };
+        let currentLesson = "";
 
-        // 2. 更新畫面內容的函數
-        function combineChar(radical) {
-            const data = dictionary[radical];
+        // 🌟 新增功能：自動產生下拉式選單
+        function buildMenu() {
+            const selectElement = document.getElementById('lesson-select');
             
-            // 抓取畫面元素
-            const charElement = document.getElementById('main-char');
-            const pinyinElement = document.getElementById('char-pinyin');
-            const wordElement = document.getElementById('char-word');
-
-            // 替換成字典裡的資料
-            charElement.innerText = data.result;
-            pinyinElement.innerText = data.pinyin;
-            wordElement.innerText = data.word; // 顯示造詞
+            // 跑迴圈把 data.js 裡面的每一筆資料抓出來，變成選單選項
+            for (const key in database) {
+                const option = document.createElement('option');
+                option.value = key; // 例如 "qing"
+                option.textContent = database[key].menuTitle; // 例如 "部首練習：青"
+                selectElement.appendChild(option);
+            }
+            
+            // 選單建好後，載入第一個關卡
+            loadLesson();
         }
-    </script>
 
+        // 載入關卡內容
+        function loadLesson() {
+            currentLesson = document.getElementById('lesson-select').value;
+            const data = database[currentLesson];
+
+            updateDisplay(data.baseChar, data.basePinyin, data.baseWord);
+            document.getElementById('instruction-text').innerText = data.instruction;
+
+            const btnContainer = document.getElementById('button-container');
+            btnContainer.innerHTML = ''; 
+            
+            data.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.className = 'action-btn';
+                btn.innerText = option.label;
+                btn.onclick = () => updateDisplay(option.char, option.pinyin, option.word);
+                btnContainer.appendChild(btn);
+            });
+        }
+
+        function updateDisplay(char, pinyin, word) {
+            document.getElementById('main-char').innerText = char;
+            document.getElementById('char-pinyin').innerText = pinyin;
+            document.getElementById('char-word').innerText = word;
+            speakText(); 
+        }
+
+        function speakText() {
+            const char = document.getElementById('main-char').innerText;
+            const word = document.getElementById('char-word').innerText;
+            const textToSpeak = `${char}，${word}`;
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'zh-TW'; 
+            utterance.rate = 0.8;     
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // 網頁打開時，第一件事是建立選單
+        window.onload = buildMenu;
+    </script>
 </body>
 </html>
